@@ -12,9 +12,9 @@ Coordinate system
     Z : vertical; legs hang down toward Z = 0, bridge at the top
 
 The U saddle cross-section is drawn in the Y-Z plane and extruded along X.
-The top handle is drawn in the X-Z plane (a "suitcase handle" whose bar runs
-parallel to the headboard edge) and fused to the bridge, centered over the
-board in the Y direction.
+The top handle is also drawn in the Y-Z plane: its bar runs front-to-back
+(across the board thickness) so there is room for a wide clip, and it is
+extruded a narrow amount along X and centered over the board.
 """
 
 from build123d import (
@@ -44,13 +44,16 @@ OUTER_WIDTH = INNER_GAP + 2 * WALL    # 132 mm
 TOTAL_HEIGHT = LEG_DROP + BRIDGE      # 61 mm (top surface of the bridge)
 
 # --- Top U-handle --------------------------------------------------------
+# The bar runs front-to-back (Y) so a wide clip can slide over it.
+CLIP_WIDTH = 75.0            # the reading-light clip this must accept
+CLIP_SLACK = 5.0            # extra clear gap so the clip seats easily
 HANDLE_POST = 6.0            # post / crossbar thickness
-HANDLE_OPENING = 20.0        # clear gap between the posts (X)
+HANDLE_OPENING = CLIP_WIDTH + CLIP_SLACK   # 80 mm clear gap between posts (Y)
 HANDLE_CLEAR = 29.0          # clear height under the crossbar (Z)
-HANDLE_DEPTH = 18.0          # handle thickness front-to-back (Y)
+HANDLE_WIDTH = 18.0          # handle thickness along the headboard edge (X)
 HANDLE_OVERLAP = 6.0         # how far the posts root into the bridge
 
-HANDLE_SPAN = HANDLE_OPENING + 2 * HANDLE_POST   # 32 mm outer span (X)
+HANDLE_SPAN = HANDLE_OPENING + 2 * HANDLE_POST   # 92 mm outer span (Y)
 HANDLE_TOP = TOTAL_HEIGHT + HANDLE_CLEAR + HANDLE_POST   # 96 mm overall height
 
 
@@ -76,23 +79,23 @@ def _u_profile_points():
 
 
 def _handle_profile_points():
-    """Closed (x, z) outline of the top U-handle (suitcase-handle shape)."""
-    center = DEPTH / 2.0
-    outer_l = center - HANDLE_SPAN / 2.0
-    outer_r = center + HANDLE_SPAN / 2.0
-    inner_l = outer_l + HANDLE_POST
-    inner_r = outer_r - HANDLE_POST
+    """Closed (y, z) outline of the top U-handle, spanning front-to-back."""
+    center = OUTER_WIDTH / 2.0
+    outer_f = center - HANDLE_SPAN / 2.0
+    outer_b = center + HANDLE_SPAN / 2.0
+    inner_f = outer_f + HANDLE_POST
+    inner_b = outer_b - HANDLE_POST
     base = TOTAL_HEIGHT - HANDLE_OVERLAP          # root into the bridge
     crossbar_z = HANDLE_TOP - HANDLE_POST         # underside of the crossbar
     return [
-        (outer_l, base),            # left post, outer bottom
-        (outer_l, HANDLE_TOP),      # left post, outer top
-        (outer_r, HANDLE_TOP),      # right post, outer top
-        (outer_r, base),            # right post, outer bottom
-        (inner_r, base),            # right post, inner bottom
-        (inner_r, crossbar_z),      # right post, up to crossbar underside
-        (inner_l, crossbar_z),      # crossbar underside, across
-        (inner_l, base),            # left post, inner bottom
+        (outer_f, base),            # front post, outer bottom
+        (outer_f, HANDLE_TOP),      # front post, outer top
+        (outer_b, HANDLE_TOP),      # back post, outer top
+        (outer_b, base),            # back post, outer bottom
+        (inner_b, base),            # back post, inner bottom
+        (inner_b, crossbar_z),      # back post, up to crossbar underside
+        (inner_f, crossbar_z),      # crossbar underside, across
+        (inner_f, base),            # front post, inner bottom
     ]
 
 
@@ -105,15 +108,15 @@ def _build():
         extrude(amount=DEPTH)
 
     with BuildPart() as handle:
-        with BuildSketch(Plane.XZ):
+        with BuildSketch(Plane.YZ):
             with BuildLine():
                 Polyline(_handle_profile_points(), close=True)
             make_face()
-        # Extrude symmetrically so the handle is centered front-to-back...
-        extrude(amount=HANDLE_DEPTH / 2.0, both=True)
+        # Extrude symmetrically about X = 0 so it can be centered on the band.
+        extrude(amount=HANDLE_WIDTH / 2.0, both=True)
 
-    # ...then slide it to sit over the centre of the headboard.
-    handle_solid = Pos(Y=OUTER_WIDTH / 2.0) * handle.part
+    # Slide the narrow handle to the middle of the band depth.
+    handle_solid = Pos(X=DEPTH / 2.0) * handle.part
     return body.part + handle_solid
 
 
