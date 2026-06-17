@@ -17,17 +17,23 @@ htmlcov/
 # Local environments and caches
 .venv
 .cache
+.agents/
 .vite
 node_modules
 dist
-dist-verify
 coverage
+
+# Production CAD Viewer runtime dist is committed on main. On dev,
+# skills/cad-viewer/scripts/viewer must stay a symlink to viewer/.
+!skills/cad-viewer/scripts/viewer/dist/
+!skills/cad-viewer/scripts/viewer/dist/**
 
 # Temporary files
 *.tmp
 *.swp
+*.step.glb.lock
+*.stp.glb.lock
 tmp/
 
-# CAD source, generated STEP outputs, and explorer CAD artifacts are tracked via Git LFS in .gitattributes.
-
-copy-tom-source
+# Local printer credentials
+/bambu-printers.json
